@@ -11,12 +11,16 @@ import { AdminTopBar } from "@/components/cypher/AdminTopBar";
 import { SignOutButton } from "@/components/cypher/SignOutButton";
 import { syncLanguageFromProfile } from "@/services/language";
 import { RouteOutletShell } from "@/components/routing/RouteOutletBoundary";
+import { AdminTwoFactorGate } from "@/components/admin/AdminTwoFactorGate";
+import { getAdminTwoFactorStatus } from "@/services/admin-two-factor";
 
 export default function AdminLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [ready, setReady] = useState(false);
   const [denied, setDenied] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
+  const [email, setEmail] = useState<string | null>(null);
   const [shell, setShell] = useState<{
     userName: string | null;
     avatarUrl: string | null;
@@ -34,7 +38,7 @@ export default function AdminLayout() {
         return;
       }
 
-      const [{ data: isStaff }, { data: profile }, { data: roleRows }] = await Promise.all([
+      const [{ data: isStaff }, { data: profile }, { data: roleRows }, twoFactor] = await Promise.all([
         supabase.rpc("is_staff" as never).single(),
         supabase
           .from("profiles")
@@ -42,6 +46,9 @@ export default function AdminLayout() {
           .eq("id", user.id)
           .single(),
         supabase.from("app_roles").select("role").eq("user_id", user.id),
+        // Second sign-in step: the code emailed to the approvers. Asked on
+        // every console load, so a reload or a new tab can't skip it.
+        getAdminTwoFactorStatus().catch(() => null),
       ]);
 
       if (!isStaff) {
@@ -51,6 +58,9 @@ export default function AdminLayout() {
         setReady(true);
         return;
       }
+
+      setEmail(user.email ?? null);
+      setNeedsCode(!twoFactor || (twoFactor.required && !twoFactor.verified));
 
       const profileRow = profile as {
         display_name?: string | null;
@@ -106,6 +116,10 @@ export default function AdminLayout() {
         </div>
       </main>
     );
+  }
+
+  if (ready && needsCode) {
+    return <AdminTwoFactorGate email={email} onVerified={() => setNeedsCode(false)} />;
   }
 
   // Hold the skeleton for the tick between deciding to redirect and the effect

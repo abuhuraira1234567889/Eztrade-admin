@@ -1,0 +1,32 @@
+# Auto-deploy: every merge/push to main ships this app to its live server.
+# The server builds it, health-checks it and rolls back on any failure.
+# Secrets (repo settings): DEPLOY_HOST (user@ip), DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS.
+# The key is locked on the server to "deploy/status" for this tenant only.
+name: Deploy
+on:
+  push:
+    branches: [main]
+    paths-ignore: [".github/workflows/**"]
+  workflow_dispatch:
+concurrency:
+  group: deploy-${{ github.repository }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ship to the live server
+        env:
+          APP: admin
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          git archive --format=tar HEAD | ssh -i ~/.ssh/deploy -o BatchMode=yes -o ServerAliveInterval=30 -o StrictHostKeyChecking=yes "$HOST" "deploy $APP $GITHUB_SHA"

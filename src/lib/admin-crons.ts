@@ -197,22 +197,43 @@ export async function restoreMemberRank(
 
 export type MemberBalanceResult = {
   email: string;
+  /** Where the figure came from: a live MT5 session, or the TradeQuo feed mirror. */
+  source?: "mt5" | "tradequo";
   login: number | null;
   balance: number;
-  equity: number;
+  /** null on the TradeQuo feed - it reports balance only, never equity. */
+  equity: number | null;
   currency: string;
   statusRefreshed?: boolean;
   /** Trades inserted + updated across the member's connected accounts. */
   tradesSynced?: number;
   /** Number of connected accounts the trades sync ran over. */
   accountsSynced?: number;
+  /**
+   * MT5 path, TradeQuo-feed members only: the feed balance that actually ranks
+   * them. The MT5 account above is their optional Journal link, so its balance
+   * is live but is NOT their standing.
+   */
+  qualifyingBalance?: number;
+  /** TradeQuo path: active MT accounts the balance was summed over. */
+  accountsCounted?: number;
+  /** TradeQuo path: rolling 30-day compliance lots from the feed. */
+  eligibleLots30d?: number;
+  /** TradeQuo path: the TQ_ client ids the member resolved to. */
+  clientIds?: string[];
+  /** TradeQuo path: the active MT account numbers behind the balance. */
+  tradequoAccounts?: string[];
+  /** TradeQuo path: when the feed mirror last synced these rows. */
+  feedSyncedAt?: string | null;
 };
 
 export type MemberBalanceResponse = { ok: boolean; result?: MemberBalanceResult; error?: string };
 
 /**
- * POST /api/admin/crons/member-live-balance - fetch a member's LIVE balance from
- * their primary connected MT5 account. Read-only. `target` is an email or user id.
+ * POST /api/admin/crons/member-live-balance - fetch a member's LIVE balance.
+ * Reads their primary connected MT5 account; with no MT5 connected it falls back
+ * to the TradeQuo feed mirror, which is where a TradeQuo member's balance and
+ * lots actually live. `target` is an email or user id.
  */
 export async function fetchMemberLiveBalance(target: string): Promise<MemberBalanceResponse> {
   return callMemberEndpoint<MemberBalanceResponse>("/api/admin/crons/member-live-balance", { target });

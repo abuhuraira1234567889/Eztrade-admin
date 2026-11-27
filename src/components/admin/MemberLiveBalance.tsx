@@ -15,8 +15,10 @@ function money(v: number | null | undefined, currency = "USD"): string {
 }
 
 /**
- * Admin tool: fetch a member's LIVE balance straight from their primary connected
- * MT5 account (read-only, writes no snapshot). Enter an email or a user id.
+ * Admin tool: fetch a member's LIVE balance. Reads their primary connected MT5
+ * account; a member with no MT5 connected falls back to the TradeQuo feed mirror
+ * (the source of record for TradeQuo members' balance and lots). Enter an email
+ * or a user id.
  */
 export function MemberLiveBalance() {
   const [target, setTarget] = useState("");
@@ -45,13 +47,16 @@ export function MemberLiveBalance() {
     }
   }
 
+  const fromFeed = result?.source === "tradequo";
+
   return (
     <div className="rounded-xl border border-border bg-surface p-4">
       <h3 className="font-display font-bold text-sm">Member live balance</h3>
       <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
         Fetches the member's live balance from their primary connected MT5 account, runs a full trades/lots
         sync across their connected accounts, then refreshes their rank/access status off it (same as the
-        member Refresh status button, admin-forced, no cooldown).
+        member Refresh status button, admin-forced, no cooldown). TradeQuo members have no MT5 to read -
+        for them it refreshes the TradeQuo feed mirror instead, which is where their balance and lots live.
       </p>
 
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
@@ -78,19 +83,44 @@ export function MemberLiveBalance() {
 
       {result && (
         <div className="mt-3 rounded-lg border border-border bg-surface-soft p-3 text-xs">
-          <div className="font-semibold text-foreground break-all">{result.email}</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-foreground break-all">{result.email}</span>
+            <span
+              className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                fromFeed
+                  ? "bg-purple/10 text-purple"
+                  : "bg-muted text-muted-foreground"
+              }`}
+            >
+              {fromFeed ? "TradeQuo feed" : "Live MT5"}
+            </span>
+          </div>
           <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 tabular-nums sm:grid-cols-3">
             <div>
-              <div className="text-[10px] uppercase text-muted-foreground/70">Balance</div>
+              <div className="text-[10px] uppercase text-muted-foreground/70">
+                {fromFeed ? "Qualifying balance" : "Balance"}
+              </div>
               <div className="font-semibold text-foreground">{money(result.balance, result.currency)}</div>
             </div>
             <div>
-              <div className="text-[10px] uppercase text-muted-foreground/70">Equity</div>
-              <div className="text-foreground">{money(result.equity, result.currency)}</div>
+              <div className="text-[10px] uppercase text-muted-foreground/70">
+                {fromFeed ? "30d lots" : "Equity"}
+              </div>
+              <div className="text-foreground">
+                {fromFeed
+                  ? (result.eligibleLots30d ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })
+                  : money(result.equity, result.currency)}
+              </div>
             </div>
             <div>
-              <div className="text-[10px] uppercase text-muted-foreground/70">MT login</div>
-              <div className="text-foreground">{result.login ?? "-"}</div>
+              <div className="text-[10px] uppercase text-muted-foreground/70">
+                {fromFeed ? "TradeQuo account" : "MT login"}
+              </div>
+              <div className="text-foreground break-all">
+                {fromFeed
+                  ? (result.tradequoAccounts?.length ? result.tradequoAccounts.join(", ") : "-")
+                  : (result.login ?? "-")}
+              </div>
             </div>
           </div>
           <div className="mt-2 space-y-1 text-[11px]">
@@ -107,6 +137,23 @@ export function MemberLiveBalance() {
               <div className="text-muted-foreground">
                 Trades/lots synced: {result.tradesSynced} updated
                 {result.accountsSynced != null ? ` across ${result.accountsSynced} account${result.accountsSynced === 1 ? "" : "s"}` : ""}.
+              </div>
+            )}
+            {fromFeed && (
+              <div className="text-muted-foreground">
+                Summed over {result.accountsCounted ?? 0} active TradeQuo account
+                {result.accountsCounted === 1 ? "" : "s"}
+                {result.clientIds?.length ? ` (${result.clientIds.join(", ")})` : ""}
+                {result.feedSyncedAt ? `, feed synced ${new Date(result.feedSyncedAt).toLocaleString()}` : ""}.
+                No MT5 connection is involved.
+              </div>
+            )}
+            {/* MT5 figure for a member who is RANKED off the feed: say so, or
+                the Journal account's balance reads as their standing. */}
+            {!fromFeed && result.qualifyingBalance != null && (
+              <div className="text-amber-600 dark:text-amber-400">
+                This member is ranked from the TradeQuo feed: their qualifying balance is{" "}
+                {money(result.qualifyingBalance)}. The MT5 balance above is their Journal account only.
               </div>
             )}
           </div>

@@ -37,7 +37,6 @@ type Row = {
   telegram_user_id: number | null;
   telegram_group_status: "none" | "member" | "removed" | null;
   telegram_group_joined_at: string | null;
-  tradingview_username: string | null;
   onboarding_broker_uid: string | null;
   balance: number | null;
   total_lots: number | null;
@@ -190,7 +189,7 @@ export default function AdminUsersPage() {
           <Users className="w-6 h-6 text-purple" /> Users
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Search by name, email, username, country, broker UID, MT5 login, TradingView handle, Telegram, or referral code. Sort and filter by rank, balance, XP, lots, RR. Click a row for full detail.
+          Search by name, email, username, country, broker UID, MT5 login, Telegram, or referral code. Sort and filter by rank, balance, XP, lots, RR. Click a row for full detail.
         </p>
       </div>
 
@@ -201,7 +200,7 @@ export default function AdminUsersPage() {
           <input
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(0); }}
-            placeholder="Search name, email, UID, MT5, @telegram, @tradingview, country…"
+            placeholder="Search name, email, UID, MT5, @telegram, country…"
             className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-surface-soft border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-purple/50"
           />
         </div>
@@ -256,7 +255,6 @@ export default function AdminUsersPage() {
                   {p.country && <span>{p.country}</span>}
                   {mt5Count > 0 && <span>MT5 ×{mt5Count}</span>}
                   {p.onboarding_broker_uid && <span>UID {p.onboarding_broker_uid}</span>}
-                  {p.tradingview_username && <span>TV @{p.tradingview_username}</span>}
                 </div>
               </div>
 

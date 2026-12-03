@@ -81,13 +81,6 @@ const TG_REMOVAL_REASON: Record<string, string> = {
   compliance_blocked: "Compliance blocked platform access",
 };
 
-// Labels for the reason stored on a tradingview_revoked audit entry.
-const TV_REVOKE_REASON: Record<string, string> = {
-  suspended: "Account suspended",
-  ineligible: "No longer eligible (rank / onboarding)",
-  banned: "Account banned by admin",
-};
-
 /** Display-only IB gate labels - mirrors backend `isIbRestricted` vocabulary. */
 const IB_STATUS_LABEL: Record<string, string> = {
   grace: "IB grace",
@@ -135,7 +128,6 @@ type ActivityData = {
   badges: BadgeRow[];
   referrals: Referral[];
   tgEvents: TgEvent[];
-  tvAudit: AuditRow[];
   auditLog: AuditRow[];
   auditActors: Record<string, AuditActor>;
   lifecycleEvents: LifecycleEventRow[];
@@ -357,7 +349,6 @@ export default function AdminUserDetailPage() {
           badges: (badgeRes.data ?? []) as BadgeRow[],
           referrals: (refRes.data ?? []) as Referral[],
           tgEvents: (tgRes.data ?? []) as TgEvent[],
-          tvAudit: auditRows.filter((a) => a.action?.startsWith("tradingview")),
           auditLog: auditRows,
           auditActors,
           lifecycleEvents,
@@ -735,41 +726,6 @@ export default function AdminUserDetailPage() {
             )}
           </Section>
 
-          {/* TradingView timeline (granted/revoked/set from audit_log) */}
-          <Section icon={<LineChart className="w-4 h-4" />} title="TradingView" count={data?.tvAudit.length}>
-            <div className="grid grid-cols-2 gap-2 text-sm mb-3">
-              <Field label="Username" value={p.tradingview_username ? `@${p.tradingview_username}` : "-"} />
-              <Field label="Granted on script" value={p.tv_granted_username ? `@${p.tv_granted_username}` : "-"} />
-            </div>
-            {data && data.tvAudit.length > 0 ? (
-              <ol className="space-y-2 max-h-56 overflow-y-auto">
-                {data.tvAudit.map((a) => {
-                  const granted = a.action === "tradingview_granted";
-                  const revoked = a.action === "tradingview_revoked";
-                  const label = granted ? "Access granted" : revoked ? "Access revoked" : "Username set";
-                  const after = (a.after ?? {}) as Record<string, unknown>;
-                  const before = (a.before ?? {}) as Record<string, unknown>;
-                  const handle = (after.username ?? before.username) as string | undefined;
-                  const reasonCode = revoked ? (after.reason as string | undefined) : null;
-                  const reasonLabel = reasonCode ? (TV_REVOKE_REASON[reasonCode] ?? reasonCode) : null;
-                  return (
-                    <li key={a.id} className="flex items-start gap-2.5 text-sm">
-                      <span className={`flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center ${granted ? "bg-green-dim text-green" : revoked ? "bg-red/10 text-red" : "bg-surface-soft text-muted-foreground"}`}>
-                        {granted ? <LogIn className="w-3.5 h-3.5" /> : revoked ? <LogOut className="w-3.5 h-3.5" /> : <LineChart className="w-3.5 h-3.5" />}
-                      </span>
-                      <div className="min-w-0">
-                        <span className="font-semibold">{label}</span>
-                        {handle && <span className="ml-2 text-[11px] text-muted-foreground">@{handle}</span>}
-                        {reasonLabel && <div className="text-[11px] text-red/90">{reasonLabel}</div>}
-                      </div>
-                      <span className="ml-auto flex-shrink-0 text-xs text-muted-foreground tabular-nums">{fmtDateTime(a.created_at)}</span>
-                    </li>
-                  );
-                })}
-              </ol>
-            ) : <p className="text-xs text-muted-foreground">No TradingView access changes recorded.</p>}
-          </Section>
-
           {/* Trading performance */}
           <Section icon={<BarChart2 className="w-4 h-4" />} title="Trading performance">
             <div className="grid grid-cols-2 gap-2 text-sm">
@@ -1081,7 +1037,7 @@ export default function AdminUserDetailPage() {
               </h2>
               <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                 {banModal === "ban"
-                  ? `Revoke platform, Telegram, and TradingView access for ${displayName} until you unban them.`
+                  ? `Revoke platform and Telegram access for ${displayName} until you unban them.`
                   : `Lift the ban on ${displayName}. Access restores if they still meet requirements.`}
               </p>
             </div>

@@ -14,7 +14,7 @@ import {
  * Admin tool: "is this member under our IB?".
  *
  * Runs the SAME provider check the daily cron runs, but writes nothing - no
- * status change, no notification, no Telegram/TradingView change. Support can
+ * status change, no notification, no Telegram change. Support can
  * answer the question without gambling a member's access on it.
  *
  * Accepts an email, a user id, a broker UID, or an MT login. It also flags the
@@ -93,7 +93,7 @@ export function MemberIbCheck() {
       <h3 className="font-display font-bold text-sm">Is this member under our IB?</h3>
       <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
         Runs the same broker check as the daily IB cron, but changes nothing - no status update, no
-        notification, no Telegram or TradingView change. Enter an email, user id, broker UID or MT login.
+        notification, no Telegram change. Enter an email, user id, broker UID or MT login.
         Pick a broker when the member has no UID on file - TradeQuo verifies by account email.
       </p>
 
@@ -201,7 +201,6 @@ export function MemberIbCheck() {
               <Field label="MT login" value={res.mtLogin ?? "-"} mono />
               <Field label="Current status" value={res.member.ibStatus ?? "-"} />
               <Field label="Tier" value={res.member.tier != null ? String(res.member.tier) : "-"} />
-              <Field label="TradingView" value={res.member.tradingview ?? "-"} />
               <Field label="Telegram" value={res.member.telegram ?? "-"} />
               <Field label="Grace ends" value={fmt(res.member.graceExpiresAt)} />
               <Field label="Last checked" value={fmt(res.member.lastCheckedAt)} />

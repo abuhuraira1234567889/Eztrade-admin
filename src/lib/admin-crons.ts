@@ -43,13 +43,6 @@ export const ADMIN_CRON_JOBS: AdminCronJob[] = [
     rankThresholds: true,
   },
   {
-    id: "sync-tradingview",
-    label: "Sync TradingView",
-    schedule: "Every 6 hours",
-    desc: "Grants or revokes Cypher Scanner access from feature gates",
-    rankThresholds: true,
-  },
-  {
     id: "ib-daily-verification",
     label: "Daily IB verification",
     schedule: "Daily · 3 AM",
@@ -251,7 +244,6 @@ export type IbCheckResponse = {
     graceExpiresAt?: string | null;
     lastCheckedAt?: string | null;
     tier?: number | null;
-    tradingview?: string | null;
     telegram?: string | null;
   } | null;
   broker?: string;

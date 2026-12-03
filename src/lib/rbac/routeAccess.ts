@@ -58,7 +58,6 @@ export const ROUTE_ACCESS: RouteRule[] = [
   { prefix: "/admin/leads", roles: ["admin", "marketing"] },
   { prefix: "/admin/product-feedback", roles: ["admin", "marketing"] },
   { prefix: "/admin/telegram", roles: ["admin"] },
-  { prefix: "/admin/tradingview", roles: ["admin"] },
 
   // --- Operations ---
   { prefix: "/admin/redemptions", roles: ["admin", "compliance"] },

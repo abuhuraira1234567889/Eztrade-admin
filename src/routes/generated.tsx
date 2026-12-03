@@ -37,7 +37,6 @@ const AdminTradeIdeasPage = lazyImport(() => import("@/pages/admin/trade-ideas/P
 const AdminUsersPage = lazyImport(() => import("@/pages/admin/users/Page"));
 const AdminUserDetailPage = lazyImport(() => import("@/pages/admin/users/[id]/Page"));
 const AdminTelegramFeedPage = lazyImport(() => import("@/pages/admin/telegram/Page"));
-const AdminTradingViewFeedPage = lazyImport(() => import("@/pages/admin/tradingview/Page"));
 const AdminLeaderboardPage = lazyImport(() => import("@/pages/admin/leaderboard/Page"));
 
 export const adminRoutes = [
@@ -78,5 +77,4 @@ export const adminRoutes = [
   { path: "/admin/users", element: <AdminUsersPage /> },
   { path: "/admin/users/:id", element: <AdminUserDetailPage /> },
   { path: "/admin/telegram", element: <AdminTelegramFeedPage /> },
-  { path: "/admin/tradingview", element: <AdminTradingViewFeedPage /> },
 ];

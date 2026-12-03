@@ -38,7 +38,6 @@ const ADMIN_GROUPS: AdminGroup[] = [
  { href: "/admin/leads", labelKey: "admin.leads", descriptionKey: "admin.leadsDesc", icon: UserPlus },
  { href: "/admin/product-feedback", labelKey: "admin.productFeedback", descriptionKey: "admin.productFeedbackDesc", icon: ClipboardList },
  { href: "/admin/telegram", labelKey: "admin.telegram", descriptionKey: "admin.telegramDesc", icon: Send },
- { href: "/admin/tradingview", labelKey: "admin.tradingview", descriptionKey: "admin.tradingviewDesc", icon: LineChart },
  ]},
  { titleKey: "groups.adminOperations", items: [
  { href: "/admin/redemptions", labelKey: "admin.redemptions", descriptionKey: "admin.redemptionsDesc", icon: Gift },

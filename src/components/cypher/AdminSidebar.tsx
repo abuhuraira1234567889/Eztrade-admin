@@ -45,7 +45,6 @@ const NAV_GROUPS: NavGroup[] = [
  { href: "/admin/product-feedback", labelKey: "admin.productFeedback", icon: ClipboardList },
  { href: "/admin/users", labelKey: "admin.users", icon: Users },
  { href: "/admin/telegram", labelKey: "admin.telegram", icon: Send },
- { href: "/admin/tradingview", labelKey: "admin.tradingview", icon: LineChart },
  ]},
  { titleKey: "groups.adminOperations", icon: Wrench, items: [
  { href: "/admin/redemptions", labelKey: "admin.redemptions", icon: Gift },

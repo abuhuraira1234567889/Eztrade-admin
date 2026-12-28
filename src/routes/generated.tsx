@@ -14,6 +14,7 @@ const AdminCompetitionsPage = lazyImport(() => import("@/pages/admin/competition
 const AdminCompetitionsIdPage = lazyImport(() => import("@/pages/admin/competitions/[id]/Page"));
 const AdminCompetitionsNewPage = lazyImport(() => import("@/pages/admin/competitions/new/Page"));
 const AdminCronsPage = lazyImport(() => import("@/pages/admin/crons/Page"));
+const AdminDevelopmentRequestsPage = lazyImport(() => import("@/pages/admin/development-requests/Page"));
 const AdminExtensionsPage = lazyImport(() => import("@/pages/admin/extensions/Page"));
 const AdminCsvImportPage = lazyImport(() => import("@/pages/admin/csv-import/Page"));
 const AdminLeadsPage = lazyImport(() => import("@/pages/admin/leads/Page"));
@@ -54,6 +55,7 @@ export const adminRoutes = [
   { path: "/admin/competitions/:id", element: <AdminCompetitionsIdPage /> },
   { path: "/admin/competitions/new", element: <AdminCompetitionsNewPage /> },
   { path: "/admin/crons", element: <AdminCronsPage /> },
+  { path: "/admin/development-requests", element: <AdminDevelopmentRequestsPage /> },
   { path: "/admin/extensions", element: <AdminExtensionsPage /> },
   { path: "/admin/csv-import", element: <AdminCsvImportPage /> },
   { path: "/admin/leads", element: <AdminLeadsPage /> },

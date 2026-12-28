@@ -11,7 +11,7 @@ import {
  ChevronLeft, ShieldCheck,
  Gift, ShoppingBag, Upload, FileUp, Sliders, BarChart3, Bell, Users,
  FileSearch, Video, Wrench, LineChart, Settings, Trophy, Medal,
- GraduationCap, UserPlus, Megaphone, Lightbulb, Bug, History, Headphones, Send,
+ GraduationCap, UserPlus, Megaphone, Lightbulb, Bug, History, SquareKanban, Headphones, Send,
  ClipboardList, Network, BookOpen, CalendarClock,
  SlidersHorizontal, ScrollText, Share2, Mail, ImageIcon, Palette,
  type LucideIcon,
@@ -74,6 +74,7 @@ const NAV_GROUPS: NavGroup[] = [
  { href: "/admin/team", labelKey: "admin.team", icon: Users },
  { href: "/admin/qa", labelKey: "admin.qa", icon: FileSearch },
  { href: "/admin/crons", labelKey: "admin.crons", icon: History },
+ { href: "/admin/development-requests", labelKey: "admin.developmentRequests", icon: SquareKanban },
  ]},
 ];
 

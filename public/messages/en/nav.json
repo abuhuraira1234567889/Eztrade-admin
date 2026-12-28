@@ -91,6 +91,8 @@
     "qaDesc": "Beta testing checklists",
     "crons": "Cron jobs",
     "cronsDesc": "Scheduled job run history",
+    "developmentRequests": "Development requests",
+    "developmentRequestsDesc": "Ask Blockmob for work, accept quotes and pay",
     "liveSessions": "Live sessions",
     "liveSessionsDesc": "Schedule analyst broadcasts",
     "competitions": "Competitions",

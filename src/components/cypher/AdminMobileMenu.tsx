@@ -10,7 +10,7 @@ import { canAccessRoute } from "@/lib/rbac/routeAccess";
 import {
  Menu, X, ArrowRight, ShieldCheck,
  Gift, ShoppingBag, Upload, FileUp, Sliders, BarChart3, Bell, Users, FileSearch,
- Video, LogOut, Trophy, Medal, GraduationCap, UserPlus, Lightbulb, Megaphone, Bug, History, Headphones,
+ Video, LogOut, Trophy, Medal, GraduationCap, UserPlus, Lightbulb, Megaphone, Bug, History, SquareKanban, Headphones,
  Send, LineChart, ClipboardList, Network, BookOpen, CalendarClock,
  SlidersHorizontal, ScrollText, Share2, Mail, ImageIcon, Palette,
  type LucideIcon,
@@ -68,6 +68,7 @@ const ADMIN_GROUPS: AdminGroup[] = [
  { href: "/admin/team", labelKey: "admin.team", descriptionKey: "admin.teamDesc", icon: Users },
  { href: "/admin/qa", labelKey: "admin.qa", descriptionKey: "admin.qaDesc", icon: FileSearch },
  { href: "/admin/crons", labelKey: "admin.crons", descriptionKey: "admin.cronsDesc", icon: History },
+ { href: "/admin/development-requests", labelKey: "admin.developmentRequests", descriptionKey: "admin.developmentRequestsDesc", icon: SquareKanban },
  ]},
 ];
 

@@ -79,6 +79,8 @@ export const ROUTE_ACCESS: RouteRule[] = [
   // --- Config ---
   { prefix: "/admin/tiers", roles: ["admin", "compliance"] },
   { prefix: "/admin/team", roles: [] }, // super_admin only
+  // super_admin only: accepting a quote or paying spends the owner's money
+  { prefix: "/admin/development-requests", roles: [] },
   { prefix: "/admin/qa", roles: ["admin"] },
   { prefix: "/admin/crons", roles: ["admin"] },
 

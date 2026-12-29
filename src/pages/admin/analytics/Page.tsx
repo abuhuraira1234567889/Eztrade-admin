@@ -3,6 +3,7 @@
 import { getApi } from "@/services/api";
 import { Link } from "react-router-dom";
 import { Globe, Users, TrendingUp, DollarSign, Trophy, X, Clock } from "lucide-react";
+import { MemberActivity } from "@/components/admin/MemberActivity";
 import { DailyActivityChart } from "@/components/cypher/DailyActivityChart";
 
 import React, { useEffect, useState } from "react";
@@ -117,6 +118,8 @@ export default function AdminAnalyticsPage() {
           )}
         </div>
       </div>
+
+      <MemberActivity range={sp.range} />
 
       {/* Headline stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">

@@ -18,6 +18,22 @@ async function request(path: string, body?: unknown) {
   }
 }
 
+/** The panel wears this console's own theme (styles/globals.css), dark and light. */
+const LOOK = {
+  accent: "var(--color-purple)",
+  bg: "var(--bg-page)",
+  dialog: "var(--bg-page)",
+  card: "rgb(var(--surface))",
+  line: "var(--border)",
+  text: "var(--text-primary)",
+  good: "var(--color-signal-long)",
+  warn: "var(--color-signal-warn)",
+  bad: "var(--color-signal-short)",
+  radius: "var(--radius-xl)",
+  "radius-sm": "var(--radius-lg)",
+  heading: "var(--font-display)",
+};
+
 /** Ask Blockmob for work, accept quotes, follow progress and pay. super_admin only. */
 export default function DevelopmentRequestsPage() {
   const { t } = useTranslation("nav");
@@ -27,9 +43,7 @@ export default function DevelopmentRequestsPage() {
     // made by hand, because `request` has to be there before the panel is on the page
     const panel: Panel = document.createElement("blockmob-requests");
     panel.request = request;
-    panel.style.setProperty("--bm-accent", "var(--color-purple)");
-    panel.style.setProperty("--bm-on-accent", "#111"); // white is too faint on this brand colour
-    panel.style.setProperty("--bm-dialog", "rgb(var(--surface))");
+    for (const [k, v] of Object.entries(LOOK)) panel.style.setProperty("--bm-" + k, v);
     host.current?.append(panel);
     return () => panel.remove();
   }, []);

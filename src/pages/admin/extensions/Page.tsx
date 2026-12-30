@@ -32,7 +32,7 @@ const FILTERS: { value: ExtensionQueueFilter; label: string }[] = [
   { value: "pending", label: "Pending" },
   { value: "approved", label: "Approved" },
   { value: "rejected", label: "Rejected" },
-  { value: "cancelled", label: "Withdrawn" },
+  { value: "cancelled", label: "Closed" },
   { value: "all", label: "All" },
 ];
 
@@ -196,6 +196,7 @@ function RequestCard({
       const res = await approveExtensionRequest(request.id, Math.floor(effectiveDays), note.trim());
       if (!res.ok) {
         toast.error(res.error);
+        onDecided(); // it may have been closed or decided meanwhile
         return;
       }
       toast.success(`Approved · new deadline ${fmt(res.newDeadlineAt)}`);
@@ -217,6 +218,7 @@ function RequestCard({
       const res = await rejectExtensionRequest(request.id, note.trim());
       if (!res.ok) {
         toast.error(res.error);
+        onDecided(); // it may have been closed or decided meanwhile
         return;
       }
       toast.success("Request declined. The member has been told.");
@@ -399,7 +401,7 @@ function RequestCard({
 
 function DecisionSummary({ request }: { request: AdminExtensionRequest }) {
   if (request.status === "cancelled") {
-    return <p className="text-xs text-muted-foreground">Withdrawn by the member.</p>;
+    return <p className="text-xs text-muted-foreground">{request.decisionNote ?? "Withdrawn by the member."}</p>;
   }
   const approved = request.status === "approved";
   return (
@@ -474,7 +476,7 @@ function StatusPill({ status }: { status: AdminExtensionRequest["status"] }) {
         : status === "rejected"
           ? "bg-red-dim text-red border-red/30"
           : "bg-surface-soft text-secondary-foreground border-border";
-  const label = status === "cancelled" ? "withdrawn" : status;
+  const label = status === "cancelled" ? "closed" : status;
   return (
     <span className={cn("px-2 py-0.5 rounded text-[10px] uppercase tracking-wider font-bold border", tone)}>
       {label}

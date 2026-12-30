@@ -1,4 +1,4 @@
-// A copy of Blockmob's request panel (its /panel.js). Don't edit it here: replace the whole file with a newer one.
+export {}; // A copy of Blockmob's request panel, used only when requests.blockmob.io can't be reached. Don't edit it here: keep this line and replace the rest with its /panel.js.
 // <blockmob-requests endpoint="/admin/blockmob"></blockmob-requests>
 // Requests, balance and payments for a white label's own admin panel. No framework, no build step.
 // endpoint is a path on YOUR server that adds your API key and passes the call on to Blockmob (see INTEGRATION.md).
@@ -8,7 +8,10 @@
 // Look: it takes your page's font, text colour and background. Set --bm-accent on the element, and as many of these as you like:
 // --bm-on-accent --bm-bg --bm-text --bm-muted --bm-line --bm-card --bm-dialog --bm-good --bm-warn --bm-bad --bm-radius --bm-radius-sm --bm-heading (a font).
 // They can point at your own variables, so it follows your dark and light theme. Colours too faint to read are made stronger.
+// LIVE IN EVERY WHITE LABEL: their admin panels load this file from requests.blockmob.io, so a deploy changes all of them at once.
+// To try a change on one of them first, see "The panel in the white labels" in HANDOVER.md.
 (() => {
+  if (customElements.get("blockmob-requests")) return; // already here, from this address or from a white label's own copy
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
   const usd = (v) => "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
   const day = (t) => (t ? new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
@@ -24,6 +27,7 @@
     change: '<path d="M21.17 6.81a1 1 0 0 0-3.98-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.63l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>',
     enh: '<path d="M11.02 2.81a1 1 0 0 1 1.96 0l1.06 5.56a2 2 0 0 0 1.59 1.6l5.56 1.05a1 1 0 0 1 0 1.96l-5.56 1.06a2 2 0 0 0-1.6 1.59l-1.05 5.56a1 1 0 0 1-1.96 0l-1.06-5.56a2 2 0 0 0-1.59-1.6l-5.56-1.05a1 1 0 0 1 0-1.96l5.56-1.06a2 2 0 0 0 1.6-1.59z"/>',
     feat: '<path d="M12 22V12M16 17h6M19 14v6M21 10.54V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l1.67-.95M3.29 7 12 12l8.71-5M7.5 4.27l9 5.15"/>',
+    mic: '<path d="M12 19v3M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/>',
     content: '<path d="M21 5H3M15 12H3M17 19H3"/>', any: '<circle cx="12" cy="12" r="10"/><path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5M12 17h.01"/>',
   };
   I.support = I.any;
@@ -45,17 +49,26 @@
   const STEPS = ["Price", "To do", "Building", "Testing", "Your check", "Done"], AT = { review: 0, quote: 0, queued: 1, doing: 2, waiting: 2, testing: 3, check: 4, done: 5 };
   const COLS = [["Price", ["review", "quote"]], ["To do", ["queued"]], ["Building", ["doing"]], ["Waiting", ["waiting"], 1], ["Testing", ["testing"]], ["Your check", ["check"]], ["Done", ["done"]], ["Not going ahead", ["off"], 1]]; // 1: only shown when something is in it
   const TYPES = [["", "Let Blockmob decide", "any"], ["fix", "Something is broken", "fix"], ["change", "Change something", "change"], ["enh", "Improve something", "enh"], ["feat", "New feature", "feat"], ["content", "Content", "content"]];
+  const BRIEF = [["requirements", "Your requirements"], ["behaviour", "Expected behaviour"], ["functionality", "Functionality"], ["design", "Design preferences"], ["dependencies", "Dependencies"], ["acceptance", "It’s finished when"], ["assumptions", "What we assumed"], ["open", "Still unclear"]];
   const URG = [["Normal", "In turn"], ["Priority", "Ahead of normal work"], ["Urgent", "Work starts now"]];
 
+  // what they can write about, and what comes of it
+  const WRITE = {
+    quote: ["Ask a question, or say what should be different", "If it changes the work, you get a new quote here before you accept."],
+    review: ["Write to Blockmob", "Want something different? Say it here before it’s priced."],
+    check: ["Write to Blockmob", "Not built as agreed? Say what’s wrong and press Needs a change: that’s free. Something new gets its own quote."],
+  };
+  for (const s of ["queued", "doing", "waiting", "testing"]) WRITE[s] = ["Write to Blockmob, or ask for a change", "A change to what you accepted gets its own quote. Nothing is added until you accept that."];
   const mine = (r) => ["quote", "check"].includes(r.status) || (r.status === "waiting" && r.waitingOn === "client"); // the client has to do something
   const FIL = [["all", "All", () => true], ["mine", "Needs you", mine], ["open", "Open", (r) => !["done", "off"].includes(r.status)], ["done", "Done", (r) => r.status === "done"], ["unpaid", "Unpaid", (r) => r.outstanding > 0]];
   // not priced yet, priced at $0 and a price are three different things
   const price = (r) => (r.price === null ? (r.status === "off" ? "Not priced" : "No price yet") : r.price === 0 ? "Free" : usd(r.price));
   const chip = (t, k = "") => `<span class="chip ${k}">${esc(t)}</span>`;
-  const stChip = (r) => (r.status === "waiting" && r.waitingOn ? chip("Waiting on " + (r.waitingOn === "client" ? "you" : r.waitingOn), r.waitingOn === "client" ? "go" : "") : chip(ST[r.status]?.[0] ?? r.status, ST[r.status]?.[1])) + (r.onHold ? chip("On hold", "dn") : "");
+  const stChip = (r) => (r.question ? chip("Needs your answer", "go") : r.status === "waiting" && r.waitingOn ? chip("Waiting on " + (r.waitingOn === "client" ? "you" : r.waitingOn), r.waitingOn === "client" ? "go" : "") : chip(ST[r.status]?.[0] ?? r.status, ST[r.status]?.[1])) + (r.onHold ? chip("On hold", "dn") : "");
+  const news = (r) => (r.question ? `${r.id} has a question for you. Open it to answer.` : r.status === "quote" ? `${r.id} is priced at ${price(r)}. Open it to accept.` : `${r.id} is with Blockmob. You’ll see the price here.`);
   const payChip = (r) => (PAY[r.paymentStatus] ? chip(...PAY[r.paymentStatus]) : "");
   const payText = (r) => (PAY[r.paymentStatus] ? `<span class="${PAY[r.paymentStatus][1]}">${PAY[r.paymentStatus][0]}</span>` : "");
-  const story = (r) => (r.onHold ? "Work on this is paused. Blockmob can tell you more." : r.status === "waiting" ? (r.waitingOn === "client" ? "Blockmob needs something from you. Reply below and work starts again." : `Paused${r.waitingOn ? `, waiting on ${r.waitingOn}` : ""}.`) : r.status === "done" && r.finishedAt ? `Finished on ${day(r.finishedAt)}.` : (ST[r.status]?.[2] ?? "")) + (r.readyBy && !r.onHold ? ` It should be ready about ${day(r.readyBy)}.` : "");
+  const story = (r) => (r.onHold ? "Work on this is paused. Blockmob can tell you more." : r.status === "waiting" ? (r.waitingOn === "client" ? "Blockmob needs something from you. Reply below and work starts again." : `Paused${r.waitingOn ? `, waiting on ${r.waitingOn}` : ""}.`) : r.status === "done" && r.finishedAt ? `Finished on ${day(r.finishedAt)}.` : (ST[r.status]?.[2] ?? "")) + (r.status === "quote" && r.previousPrice != null ? (r.previousPrice === r.prices[0] ? " Your change is in, and the price is the same." : ` It was ${r.previousPrice ? usd(r.previousPrice) : "free"} before your change.`) : "") + (r.readyBy && !r.onHold ? ` It should be ready about ${day(r.readyBy)}.` : "");
 
   // colours as [r, g, b]: how far apart two are (WCAG contrast), and one mixed into another
   const lum = (c) => c.reduce((s, v, i) => s + ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i], 0);
@@ -87,6 +100,8 @@ h2,h3{font-family:var(--hf);color:var(--ink)}h2{font-size:21px;font-weight:600;l
 input:not([type=radio]),textarea{background:var(--s1);border:1px solid var(--line2);border-radius:var(--rs);min-height:40px;padding:0 12px;width:100%;font-size:15px}textarea{padding:10px 12px;min-height:96px;resize:vertical;line-height:1.45;display:block}::placeholder{color:var(--dim);opacity:1}
 .ls{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:clip}.ls li+li{border-top:1px solid var(--line)}
 .rw{display:grid;grid-template:"i t st pr n"/38px minmax(0,1fr) 168px 112px 16px;gap:0 14px;align-items:center;width:100%;padding:14px 16px}button.rw:hover{background:var(--s1)}button.rw:hover .nx{color:var(--ink)}button.rw:focus-visible{outline-offset:-2px}.rw .k{grid-area:i;width:38px;height:38px;border-radius:var(--rs);background:var(--acS);color:var(--ac);display:grid;place-items:center}.rw .t{grid-area:t}.rw .t b{font-weight:600}.rw .st{grid-area:st;display:flex;flex-wrap:wrap;gap:4px}.rw .pr{grid-area:pr;text-align:right;white-space:nowrap;font-weight:600}.rw .pr span{display:block;font-size:13px;font-weight:500}.rw .nx{grid-area:n;width:16px;color:var(--dim)}.sub{display:block;font-size:13px;color:var(--dim);font-weight:500}.off .t b,.off .pr{color:var(--mut)}.off .k{background:var(--s2);color:var(--dim)}
+.kids .rw{grid-template:"t pr" auto "st pr" auto/minmax(0,1fr) auto}.kids .rw .k,.kids .rw .nx{display:none}.kids .rw .st{margin-top:6px}
+.lk{color:var(--ac);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .more{display:block;width:100%;padding:13px;text-align:center;color:var(--ac);font-weight:600;font-size:14px;border-top:1px solid var(--line)}.more:hover{background:var(--s1)}
 .board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(216px,1fr);gap:12px;overflow-x:auto;align-items:start;padding-bottom:6px}.col{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:grid;gap:8px;align-content:start;min-height:150px}.col>.row{padding:2px 4px;font-size:14px;font-weight:600}.kc{display:grid;gap:8px;justify-items:start;width:100%;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--rs);font-size:14px;transition:border-color .15s}.kc:hover{border-color:var(--ac)}.kc .row{width:100%;gap:6px}.kc .pr{font-weight:600}
 .none{display:grid;justify-items:center;text-align:center;gap:8px;padding:52px 18px 56px}.none>svg{width:30px;height:30px;color:var(--ac);margin-bottom:4px}.none p{max-width:46ch;color:var(--mut)}.none .btn{margin-top:10px}
@@ -102,11 +117,27 @@ dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100vw);height:10
 .opts{display:grid;gap:8px}.opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--rs);background:var(--card);cursor:pointer}.opt:hover{background:var(--s1)}.opt:has(:checked){border-color:var(--ac);background:var(--acS)}.opt:has(:focus-visible){outline:2px solid var(--ac);outline-offset:2px}.opt input,.pick input{accent-color:var(--ac);width:17px;height:17px;margin:0;flex:none;outline:0}.opt b{font-weight:600;display:block}.opt .pr{margin-left:auto;font-weight:600;font-size:17px}
 .pick{display:flex;flex-wrap:wrap;gap:8px}.pick label{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 13px;border:1px solid var(--line2);border-radius:var(--rs);background:var(--card);cursor:pointer;font-size:14px}.pick label:hover{background:var(--s1)}.pick label:has(:checked){border-color:var(--ac);background:var(--acS)}.pick label:has(:focus-visible){outline:2px solid var(--ac);outline-offset:2px}.pick input{position:absolute;opacity:0;width:1px;height:1px}.pick svg{width:16px;height:16px;color:var(--mut)}.pick :checked+svg{color:var(--ac)}
 .fld{display:grid;gap:6px;font-size:14px;color:var(--mut);border:0;margin:0;padding:0}.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;padding:16px 18px}.facts dt{font-size:13px;color:var(--mut)}.facts dd{font-weight:600}.facts .bigger{font-size:22px;letter-spacing:-.015em;line-height:1.3}
-.log{display:grid;gap:14px}.ev{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:13px;color:var(--dim)}.ev::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--s3);margin:6px auto 0}.msg{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}.av{width:28px;height:28px;border-radius:var(--rs);display:grid;place-items:center;background:var(--acS);color:var(--ac);font-size:12px;font-weight:600}.msg p{margin-top:4px;padding:10px 12px;border-radius:var(--rs);background:var(--s2);white-space:pre-wrap;overflow-wrap:anywhere}
+.talk{display:grid;gap:8px}.talk p{padding:10px 14px;border-radius:var(--rs);border-bottom-left-radius:min(4px,var(--rs));max-width:82%;justify-self:start;background:var(--s2);white-space:pre-wrap;overflow-wrap:anywhere}.talk p.me{border-radius:var(--rs);border-bottom-right-radius:min(4px,var(--rs));background:var(--acS)}.talk .me{justify-self:end}.talk span{font-size:13px;color:var(--dim)}.talk .by{margin:6px 2px -4px;font-weight:600}.talk .ev{justify-self:center;text-align:center;margin-block:4px;overflow-wrap:anywhere}.ans .btn{white-space:normal;padding-block:8px}.btn[aria-pressed=true] svg{animation:pulse 1.4s ease-in-out infinite}
+.brf summary{cursor:pointer;font-weight:600}.brf h4{margin:16px 0 4px;font-size:14px;font-weight:600}.brf p{margin-top:10px}.brf ul{list-style:outside;padding-left:18px;display:grid;gap:4px;overflow-wrap:anywhere}
 .spin{width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}@keyframes spin{to{rotate:1turn}}
 #toast{position:fixed;left:50%;bottom:24px;translate:-50%;z-index:99;max-width:calc(100vw - 28px);padding:12px 18px;border:1px solid var(--line2);border-radius:var(--rs);background:var(--pop);box-shadow:0 16px 40px -12px #0008}
 @media (max-width:560px){dialog{border:0}input:not([type=radio]),textarea{font-size:16px}.sh>header{padding-left:16px}.sh>main{padding:18px 16px}.sh>footer{padding-inline:16px}.steps li{font-size:0;gap:0}.steps .now{font-size:12.5px;gap:6px}.steps li:nth-child(n+5).now{justify-items:end}.steps li::before{justify-self:stretch}}
 @media (prefers-reduced-motion:reduce){*,dialog[open]{animation:none!important;transition:none!important}}`;
+
+  // A conversation: Blockmob on the left, the client on the right. A name shows the first time, and again when someone else writes on that side.
+  const chat = (L) => {
+    const by = {};
+    let on;
+    return `<div class="talk">${L.map((m, n) => {
+      const me = (m.team ?? m.from === "Assistant") ? "" : "me", d = day(m.at), date = d === on ? "" : `<span class="ev">${(on = d)}</span>`;
+      if (m.from === null) return `${date}<span class="ev">${esc(m.text)}</span>`;
+      const name = !m.from || by[me] === m.from ? "" : `<span class="by ${me}">${esc((by[me] = m.from))}</span>`;
+      return `${date}${name}<p class="${me}"${n === L.length - 1 ? ' id="now"' : ""}>${esc(m.text)}</p>`;
+    }).join("")}</div>`;
+  };
+
+  // Speech turns into text in the browser: Chrome, Edge and Safari. Where there is none, there is no Record button.
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   class Requests extends HTMLElement {
     connectedCallback() {
@@ -121,6 +152,7 @@ dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100vw);height:10
       for (const n of [document.documentElement, document.body]) this.watch.observe(n, { attributes: true });
       this.root.addEventListener("click", (e) => this.click(e));
       this.root.addEventListener("submit", (e) => this.submit(e));
+      this.d.addEventListener("close", () => this.rec?.abort());
       this.root.addEventListener("input", (e) => e.target.id === "q" && (Object.assign(this, { q: e.target.value, max: 25 }), this.draw()));
       this.root.addEventListener("change", (e) => e.target.name === "urgency" && this.accepting());
       this.draw();
@@ -139,6 +171,7 @@ dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100vw);height:10
     }
     disconnectedCallback() {
       clearInterval(this.timer);
+      this.rec?.abort();
       this.watch.disconnect();
       removeEventListener("focus", this.focusing);
     }
@@ -228,10 +261,13 @@ dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100vw);height:10
       ${!L.length ? `<div class="ls none">${ic("search")}<h3>No requests match</h3><button class="btn" data-do="clear">Show all requests</button></div>` : this.view === "list" ? this.list(L) : this.board(L)}</div>`;
     }
     line(r, sub, right) {
-      return `<li><button class="rw${r.status === "off" ? " off" : ""}" data-id="${esc(r.id)}"><span class="k">${ic(r.kind === "support" ? "support" : r.type)}</span><span class="t"><b class="two">${esc(r.title)}</b><span class="sub">${sub}</span></span><span class="st">${stChip(r)}</span><span class="pr">${right}</span><span class="nx">${ic("next")}</span></button></li>`;
+      return `<li><button type="button" class="rw${r.status === "off" ? " off" : ""}" data-id="${esc(r.id)}"><span class="k">${ic(r.kind === "support" ? "support" : r.type)}</span><span class="t"><b class="two">${esc(r.title)}</b><span class="sub">${sub}</span></span><span class="st">${stChip(r)}</span><span class="pr">${right}</span><span class="nx">${ic("next")}</span></button></li>`;
+    }
+    row(r) {
+      return this.line(r, `${esc(r.id)}, ${r.changeTo ? `change to ${esc(r.changeTo)}` : day(r.createdAt)}`, r.price === null ? `<span class="d">${price(r)}</span>` : price(r) + payText(r));
     }
     list(L) {
-      return `<div class="ls"><ul>${L.slice(0, this.max).map((r) => this.line(r, `${esc(r.id)}, ${day(r.createdAt)}`, r.price === null ? `<span class="d">${price(r)}</span>` : price(r) + payText(r))).join("")}</ul>${L.length > this.max ? `<button class="more" data-do="more">Show ${Math.min(25, L.length - this.max)} more of ${L.length}</button>` : ""}</div>`;
+      return `<div class="ls"><ul>${L.slice(0, this.max).map((r) => this.row(r)).join("")}</ul>${L.length > this.max ? `<button class="more" data-do="more">Show ${Math.min(25, L.length - this.max)} more of ${L.length}</button>` : ""}</div>`;
     }
     board(L) {
       return `<div class="board">${COLS.map(([l, st, rare]) => { const x = L.filter((r) => st.includes(r.status)); return rare && !x.length ? "" : `<section class="col" aria-label="${l}"><div class="row"><span>${l}</span><span class="d s r">${x.length}</span></div>${x.slice(0, this.max).map((r) => `<button class="kc" data-id="${esc(r.id)}">${mine(r) || r.onHold || (r.status === "waiting" && r.waitingOn) ? `<span class="row">${stChip(r)}</span>` : ""}<span class="two">${esc(r.title)}</span><span class="row s"><span class="d">${esc(r.id)}</span><span class="pr r">${r.price === null ? "" : price(r)}</span>${payText(r)}</span></button>`).join("")}${x.length > this.max ? `<button class="more" data-do="more">Show more</button>` : ""}</section>`; }).join("")}</div>`;
@@ -260,18 +296,40 @@ dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100vw);height:10
       if (text && g.message) g.message.value = text;
       if (u && g.urgency) { g.urgency.value = u; this.accepting(); }
     }
+    // Not clear enough to price yet: Blockmob's assistant asks one question at a time. Each answer comes back with the next one, or with the price.
+    talk(r) {
+      const o = r.question.options, said = r.messages?.filter((m) => m.from);
+      this.sheet(`<span>${esc(r.id)}, asked ${day(r.createdAt)}</span>`, `<div class="sec"><h2>${esc(r.title)}</h2>${this.about(r)}<p class="m">A few questions first, so the price is right and we build what you have in mind. You can close this and carry on later.</p></div>
+      ${said ? chat([...(r.details ? [{ at: r.createdAt, from: "", team: false, text: r.details }] : []), ...said]) : `<div class="sk"></div>`}
+      <div class="sec">${o.length ? `<div class="row ans">${o.map((s) => `<button name="pick" value="${esc(s)}" class="btn">${esc(s)}</button>`).join("")}</div>` : ""}<label class="fld">${o.length ? "Or in your own words" : "Your answer"}<textarea name="message" maxlength="4000" aria-describedby="now" style="color:var(--ink)"></textarea></label></div>`,
+      `<div class="row"><button name="action" value="comment" class="btn p">Send answer</button><button name="action" value="cancel" class="btn q">Cancel this request</button></div>`, `data-form="act" data-ask="1" data-id="${esc(r.id)}"`);
+      const m = this.d.querySelector("main");
+      m.scrollTop = m.scrollHeight;
+      this.d.querySelector("textarea").focus({ preventScroll: true });
+    }
+    // a change to work they accepted before: a way back to that
+    about(r) {
+      return r.changeTo ? `<p class="m">A change to <button type="button" class="lk" data-id="${esc(r.changeTo)}">${esc(r.changeTo)}</button>${r.acceptedAt || r.status === "off" ? "." : `. What you accepted there carries on as agreed, whatever you decide here.`}</p>` : "";
+    }
     one(r) {
+      if (r.question) return this.talk(r);
+      const kids = this.data?.filter((k) => k.changeTo === r.id) ?? [], say = r.kind === "support" ? null : WRITE[r.status];
+      if (r.messages) this.on = r; // the one that is open
+      const B = r.brief, parts = B ? BRIEF.filter(([k]) => B[k]?.length) : [];
       const b = (a, l, k = "", off = false) => `<button name="action" value="${a}" class="btn ${k}"${off ? " disabled" : ""}>${l}</button>`, i = AT[r.status], live = !["done", "off"].includes(r.status), stop = r.status === "quote" && this.acc?.paused && r.price > 0;
       const fact = (l, v, k = "") => `<div><dt>${l}</dt><dd class="${k}">${v}</dd></div>`;
       const facts = `${r.status === "quote" ? "" : fact("Price", price(r), "bigger") + fact("Still to pay", usd(r.outstanding), "bigger")}${r.acceptedAt ? fact("Accepted", `${day(r.acceptedAt)}${r.acceptedBy ? ` by ${esc(r.acceptedBy)}` : ""}`) : ""}${r.free ? fact("Free because", esc(r.free)) : ""}${r.deposit ? fact("Due before work starts", usd(r.deposit)) : ""}`;
-      this.sheet(`<span>${esc(r.id)}, asked ${day(r.createdAt)}</span>`, `<div class="sec"><h2>${esc(r.title)}</h2><div class="row" style="gap:6px">${stChip(r)}${payChip(r)}</div></div>
+      this.sheet(`<span>${esc(r.id)}, asked ${day(r.createdAt)}</span>`, `<div class="sec"><h2>${esc(r.title)}</h2>${this.about(r)}<div class="row" style="gap:6px">${stChip(r)}${payChip(r)}</div></div>
       <div class="sec">${i === undefined ? "" : `<ol class="steps${r.status === "done" ? " up" : ""}">${STEPS.map((s, n) => `<li class="${n < i ? "was" : n === i ? "now" : ""}"${n === i ? ' aria-current="step"' : ""}>${s}</li>`).join("")}</ol>`}<p class="m">${esc(story(r))}</p></div>
       ${r.scope.length ? `<div class="sec"><h3>What’s included</h3><ul class="pts">${r.scope.map((s) => `<li>${ic("check")}<span>${esc(s)}</span></li>`).join("")}${(r.notIncluded ?? []).map((s) => `<li class="no">${ic("x")}<span>Not included: ${esc(s)}</span></li>`).join("")}</ul></div>` : ""}
+      ${B?.goal || parts.length ? `<details class="card brf"><summary>What we understood</summary>${B.goal ? `<p>${esc(B.goal)}</p>` : ""}${parts.map(([k, l]) => `<h4>${l}</h4><ul>${B[k].map((s) => `<li>${esc(s)}</li>`).join("")}</ul>`).join("")}</details>` : ""}
       ${r.status === "quote" ? `<fieldset class="fld"><legend class="m" style="padding:0 0 8px">How soon do you need it?</legend><div class="opts">${URG.map(([l, s], n) => `<label class="opt" style="color:var(--ink)"><input type="radio" name="urgency" value="${n}" data-price="${r.prices[n]}"${n === r.urgency ? " checked" : ""}><span><b>${l}</b><span class="m s">${s}</span></span><span class="pr">${r.prices[n] ? usd(r.prices[n]) : "Free"}</span></label>`).join("")}</div></fieldset>` : ""}
       ${facts ? `<dl class="card facts">${facts}</dl>` : ""}
-      <div class="sec"><h3>Messages</h3>${r.messages ? (r.messages.length ? `<div class="log">${r.messages.map((m) => (m.from ? `<div class="msg"><span class="av" aria-hidden="true">${esc(m.from.trim()[0]?.toUpperCase())}</span><div><span class="s"><b>${esc(m.from)}</b> <span class="d">${day(m.at)}</span></span><p>${esc(m.text)}</p></div></div>` : `<div class="ev"><span>${esc(m.text)}, ${day(m.at)}</span></div>`)).join("")}</div>` : `<p class="m">No messages yet.</p>`) : `<div class="sk"></div>`}
-      ${live ? `<label class="fld" style="margin-top:6px"><span id="ask">Write to Blockmob</span><textarea name="message" maxlength="4000" style="color:var(--ink)"></textarea></label><div class="row">${b("comment", ic("send") + "Send message")}${["queued", "review"].includes(r.status) ? b("cancel", "Cancel this request", "q r") : ""}</div>` : ""}</div>`,
-      r.status === "quote" ? `${stop ? `<p class="go s">You can accept this once your balance is paid down.</p>` : ""}<div class="row">${b("accept", "Accept", "p", stop)}${b("cancel", "No thanks", "q")}</div>`
+      ${kids.length ? `<div class="sec"><h3>Changes you asked for</h3><div class="ls kids"><ul>${kids.map((k) => this.row(k)).join("")}</ul></div></div>` : ""}
+      <div class="sec"><h3>Messages</h3>${r.messages ? (r.messages.length ? chat(r.messages) : `<p class="m">No messages yet.</p>`) : `<div class="sk"></div>`}
+      ${live ? `<label class="fld" style="margin-top:6px"><span id="ask">${say?.[0] ?? "Write to Blockmob"}</span><textarea name="message" maxlength="4000" style="color:var(--ink)"${say ? ' aria-describedby="why"' : ""}></textarea></label>${say ? `<p class="m s" id="why">${say[1]}</p>` : ""}<div class="row">${b("comment", ic("send") + "Send message")}${["queued", "review"].includes(r.status) ? b("cancel", "Cancel this request", "q r") : ""}</div>` : ""}</div>`,
+      r.status === "quote" ? `${stop ? `<p class="go s">You can accept this once your balance is paid down.</p>` : ""}<div class="row">${b("accept", "Accept", "p", stop)}<button type="button" class="btn" data-do="write">Ask or change</button>${b("cancel", "No thanks", "q")}</div>`
+      : ["queued", "doing", "waiting", "testing"].includes(r.status) && r.kind !== "support" ? `<div class="row"><button type="button" class="btn" data-do="write">${ic("change")}Change something</button></div>`
       : r.status === "check" ? `<div class="row">${b("approve", ic("check") + "Looks good", "p")}${b("changes", "Needs a change")}</div>` : "", `data-form="act" data-id="${esc(r.id)}"`);
       if (r.status === "quote") this.accepting();
     }
@@ -281,10 +339,43 @@ dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100vw);height:10
     }
     ask() {
       this.sheet(`<span>New request</span>`, `<label class="fld">What do you need?<input name="title" required maxlength="90" placeholder="Add a dark mode switch" autocomplete="off" style="color:var(--ink)"></label>
-      <label class="fld">Details<textarea name="details" maxlength="2000" placeholder="What should it do, and where?" style="color:var(--ink);min-height:140px"></textarea></label>
+      <div class="fld"><div class="row"><label for="det">Details</label>${SR ? `<button type="button" class="btn r" data-do="mic" aria-pressed="false">${ic("mic")}Record</button>` : ""}</div><textarea id="det" name="details" maxlength="2000" placeholder="What should it do, and where?${SR ? " Type it, or press Record and say it." : ""}" style="color:var(--ink);min-height:140px"></textarea></div>
       <fieldset class="fld"><legend style="padding:0 0 8px">What kind of work is it?</legend><div class="pick">${TYPES.map(([k, l, i], n) => `<label style="color:var(--ink)"><input type="radio" name="type" value="${k}"${n ? "" : " checked"}>${ic(i)}${l}</label>`).join("")}</div></fieldset>`,
       `<p class="m s">You get a price first. Nothing starts until you accept it.</p><div class="row"><button class="btn p">Send request</button><button type="button" class="btn q" data-do="close">Cancel</button></div>`, `data-form="new"`);
       this.d.querySelector("[name=title]").focus();
+    }
+    // Writes what they say into Details as they speak, after anything already there, and into the title if that is empty. No sound is kept.
+    mic(el) {
+      if (this.rec) return this.rec.stop();
+      const { title, details } = el.form, err = el.form.querySelector("#err"), was = details.value.trim(), r = (this.rec = new SR());
+      const on = (yes) => { details.readOnly = yes; el.classList.toggle("no", yes); el.setAttribute("aria-pressed", yes); el.innerHTML = ic("mic") + (yes ? "Stop" : "Record"); };
+      let why = "", heard = false, named = "";
+      Object.assign(r, { continuous: true, interimResults: true, lang: navigator.language });
+      r.onresult = (e) => {
+        const said = [];
+        for (const { 0: { transcript } } of Array.from(e.results)) {
+          const t = transcript.trim(), last = said.at(-1);
+          if (last && `${t} `.toLowerCase().startsWith(`${last} `.toLowerCase())) said.pop(); // Android sends the same sentence again each time it grows
+          if (t) said.push(t);
+        }
+        heard ||= !!said.length;
+        details.value = [was, ...said].filter(Boolean).join(" ").slice(0, 2000);
+        details.scrollTop = details.scrollHeight;
+        const t = details.value.split(/[.!?\n]/)[0];
+        if (title.value === named) title.value = named = t.length > 60 ? t.slice(0, 61).replace(/\s+\S*$/, "") : t; // never over a title they typed
+        if (details.value.length === 2000) r.stop();
+      };
+      r.onerror = (e) => (why = e.error);
+      r.onend = () => {
+        this.rec = null;
+        on(false);
+        if (why === "aborted" || (heard && (!why || why === "no-speech"))) return;
+        err.textContent = why === "not-allowed" || why === "service-not-allowed" ? "The microphone is blocked. Allow it for this site in your browser, or type instead." : !why || why === "no-speech" ? "We didn’t hear anything. Try again, or type it." : "The microphone didn’t work. Try again, or type it.";
+        err.hidden = false;
+      };
+      err.hidden = true;
+      on(true);
+      r.start();
     }
 
     async click(e) {
@@ -299,6 +390,12 @@ dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100vw);height:10
       if (x.do === "again") { this.failed = ""; this.draw(); return this.load(); }
       if (x.do === "close") return this.d.close();
       if (x.do === "new") return this.ask();
+      if (x.do === "mic") return this.mic(el);
+      if (x.do === "write") {
+        const t = this.d.querySelector("[name=message]");
+        t.closest(".sec").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+        return t.focus({ preventScroll: true });
+      }
       if (x.do === "pay" || x.do === "payall") {
         el.disabled = true;
         try {
@@ -310,14 +407,16 @@ dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100vw);height:10
     }
     async submit(e) {
       e.preventDefault();
-      const f = e.target, by = e.submitter ?? f.querySelector(".btn.p"), action = by?.value, v = Object.fromEntries(new FormData(f)), err = f.querySelector("#err");
+      const f = e.target, by = e.submitter ?? f.querySelector(".btn.p"), pick = by?.name === "pick", action = pick ? "comment" : by?.value, v = Object.fromEntries(new FormData(f)), err = f.querySelector("#err");
       const tell = (t) => { err.closest("footer").hidden = false; err.textContent = t; err.hidden = false; };
       if (f.dataset.busy) return;
+      this.rec?.abort();
+      if (pick) v.message = by.value;
       if (f.dataset.form === "act") {
         if (action === "cancel" && !by.classList.contains("no")) { by.classList.add("no"); by.textContent = "Yes, cancel it"; return; } // asks once more
         if ((action === "changes" || action === "comment") && !v.message.trim()) {
           if (action === "changes") f.querySelector("#ask").textContent = "What should change?";
-          tell(action === "changes" ? "Write what should change, then press Needs a change again." : "Write your message first.");
+          tell(action === "changes" ? "Write what should change, then press Needs a change again." : f.dataset.ask ? "Write your answer first." : "Write your message first.");
           return f.message.focus();
         }
       }
@@ -325,17 +424,22 @@ dialog{position:fixed;inset:0 0 0 auto;margin:0;width:min(560px,100vw);height:10
       err.hidden = true;
       const btns = [...f.querySelectorAll("button:not([data-do=close]):not(:disabled)")], was = by.innerHTML;
       btns.forEach((b) => (b.disabled = true));
-      by.innerHTML = `<span class="spin"></span>${f.dataset.form === "new" ? "Working out the price…" : by.textContent}`;
+      by.innerHTML = `<span class="spin"></span>${f.dataset.form === "new" ? "Reading your request…" : action === "comment" ? (f.dataset.ask ? "Reading your answer…" : "Reading your message…") : esc(by.textContent)}`;
       try {
         if (f.dataset.form === "new") {
           const { request: r } = await this.api("/requests", { title: v.title, details: v.details, ...(v.type ? { type: v.type } : {}) });
           await this.load();
           if (this.d.open && f.isConnected) await this.show(r.id); // straight to its price
-          else this.say(r.status === "quote" ? `${r.id} is priced at ${price(r)}. Open it to accept.` : `${r.id} is with Blockmob. You’ll see the price here.`);
+          else this.say(news(r));
         } else {
-          const { request: r } = await this.api("/requests/" + encodeURIComponent(f.dataset.id), { action, ...(action === "accept" ? { urgency: +v.urgency } : {}), ...(v.message ? { message: v.message } : {}) });
+          const { request: r, change: k } = await this.api("/requests/" + encodeURIComponent(f.dataset.id), { action, ...(action === "accept" ? { urgency: +v.urgency } : {}), ...(v.message ? { message: v.message } : {}) });
           if (action === "cancel") { this.d.close(); this.say(`${r.id} was cancelled.`); }
-          else if (f.isConnected) this.one(r);
+          else if (this.d.open && f.isConnected) {
+            const more = r.answers?.length > (this.on?.id === r.id ? this.on.answers.length : 0);
+            this.one(k ?? r); // a change to accepted work: straight to its quote
+            if (action === "comment" && !k && !more) this.d.querySelector("#now")?.scrollIntoView({ block: "center" }); // an answer or a message, not a new quote
+          } else if (k) this.say(`That’s a change to ${r.id}, so it has its own quote. ${news(k)}`); // closed while it was reading: leave it closed
+          else if (f.dataset.ask || r.previousPrice != null) this.say(news(r));
           await this.load();
         }
       } catch (er) {

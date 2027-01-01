@@ -24,7 +24,7 @@ type AdminItem = {
 };
 
 type AdminGroup = {
- titleKey: string;
+ titleKey?: string;
  items: AdminItem[];
 };
 
@@ -33,6 +33,10 @@ type AdminGroup = {
  * menu and desktop sidebar surface the same groups in the same order.
  */
 const ADMIN_GROUPS: AdminGroup[] = [
+ // Above every group, without a heading. Only super admins can open it (routeAccess).
+ { items: [
+ { href: "/admin/development-requests", labelKey: "admin.developmentRequests", descriptionKey: "admin.developmentRequestsDesc", icon: SquareKanban },
+ ]},
  { titleKey: "groups.adminInsights", items: [
  { href: "/admin/analytics", labelKey: "admin.analytics", descriptionKey: "admin.analyticsDesc", icon: BarChart3 },
  { href: "/admin/leads", labelKey: "admin.leads", descriptionKey: "admin.leadsDesc", icon: UserPlus },
@@ -68,7 +72,6 @@ const ADMIN_GROUPS: AdminGroup[] = [
  { href: "/admin/team", labelKey: "admin.team", descriptionKey: "admin.teamDesc", icon: Users },
  { href: "/admin/qa", labelKey: "admin.qa", descriptionKey: "admin.qaDesc", icon: FileSearch },
  { href: "/admin/crons", labelKey: "admin.crons", descriptionKey: "admin.cronsDesc", icon: History },
- { href: "/admin/development-requests", labelKey: "admin.developmentRequests", descriptionKey: "admin.developmentRequestsDesc", icon: SquareKanban },
  ]},
 ];
 
@@ -203,13 +206,15 @@ export function AdminMobileMenuButton({ roles }: { roles: string[] }) {
  if (items.length === 0) return null;
  runningIdx += 1;
  return (
- <div key={group.titleKey}>
+ <div key={group.titleKey ?? "top"}>
+ {group.titleKey && (
  <p
  className="px-1 pb-1.5 pt-4 text-[10px] uppercase text-muted-foreground"
  style={staggerStyle(runningIdx)}
  >
  {t(group.titleKey)}
  </p>
+ )}
  <ul>
  {items.map((item) => {
  runningIdx += 1;

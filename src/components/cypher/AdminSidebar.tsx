@@ -24,7 +24,7 @@ type NavItem = {
 };
 
 type NavGroup = {
- titleKey: string;
+ titleKey?: string;
  icon: LucideIcon;
  items: NavItem[];
 };
@@ -39,6 +39,10 @@ type NavGroup = {
  * shown exactly when the page behind it would actually open.
  */
 const NAV_GROUPS: NavGroup[] = [
+ // Above every group, without a heading. Only super admins can open it (routeAccess).
+ { icon: SquareKanban, items: [
+ { href: "/admin/development-requests", labelKey: "admin.developmentRequests", icon: SquareKanban },
+ ]},
  { titleKey: "groups.adminInsights", icon: LineChart, items: [
  { href: "/admin/analytics", labelKey: "admin.analytics", icon: BarChart3 },
  { href: "/admin/leads", labelKey: "admin.leads", icon: UserPlus },
@@ -74,7 +78,6 @@ const NAV_GROUPS: NavGroup[] = [
  { href: "/admin/team", labelKey: "admin.team", icon: Users },
  { href: "/admin/qa", labelKey: "admin.qa", icon: FileSearch },
  { href: "/admin/crons", labelKey: "admin.crons", icon: History },
- { href: "/admin/development-requests", labelKey: "admin.developmentRequests", icon: SquareKanban },
  ]},
 ];
 
@@ -141,8 +144,8 @@ export function AdminSidebar({ roles }: { roles: string[] }) {
  if (items.length === 0) return null;
  const GroupIcon = group.icon;
  return (
- <div key={group.titleKey}>
- {!collapsed && (
+ <div key={group.titleKey ?? "top"}>
+ {!collapsed && group.titleKey && (
  <div className="eyebrow eyebrow--muted" style={{ padding: "14px 18px 6px" }}>
  <GroupIcon className="eyebrow__icon" size={13} aria-hidden />
  {t(group.titleKey)}
